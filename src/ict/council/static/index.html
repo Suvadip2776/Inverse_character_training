@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research council</title>
+<meta name="claude:search" content="A local chat room where several frontier AI models act as a research panel. You message the panel, run debate rounds, ask a moderator for a consensus plan and collect scored reviews, with live costs and the exact prompt behind every reply. Similar to a group chat or a model arena.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="rail" id="rail">
+    <div class="brand">Research council</div>
+    <button class="btn primary wide" id="new-btn" type="button">New conversation</button>
+    <h3 class="rail-h">Conversations</h3>
+    <ul class="convos" id="convos"></ul>
+  </aside>
+
+  <main class="col">
+    <header class="bar">
+      <button class="icon" id="rail-btn" type="button" aria-label="Conversations">☰</button>
+      <div class="bar-title">
+        <h1 id="title">Research council</h1>
+        <p id="subtitle">Open or start a conversation</p>
+      </div>
+      <button class="meter" id="meter" type="button" title="Spent of budget. Click to change the budget." hidden>
+        <span id="meter-text"></span><span class="track"><span id="meter-fill"></span></span>
+      </button>
+      <a class="btn ghost" id="export" target="_blank" hidden>Export</a>
+      <button class="icon" id="side-btn" type="button" aria-label="Council panel">⋮</button>
+    </header>
+
+    <div class="thread" id="thread">
+      <div class="welcome" id="welcome">
+        <h2>Ask the panel anything about your research</h2>
+        <p>Frontier models from several labs answer together. You can chat with all of them or one, make them debate each other, have a moderator write a consensus plan, and have every member score it.</p>
+        <button class="btn primary" id="welcome-new" type="button">Start a conversation</button>
+      </div>
+    </div>
+
+    <div class="pending" id="pending" hidden></div>
+
+    <form class="composer" id="composer" hidden>
+      <div class="modes" role="radiogroup" aria-label="What to do">
+        <button type="button" role="radio" data-mode="chat" aria-checked="true">Chat</button>
+        <button type="button" role="radio" data-mode="debate" aria-checked="false">Debate round</button>
+        <button type="button" role="radio" data-mode="synthesis" aria-checked="false">Write plan</button>
+        <button type="button" role="radio" data-mode="review" aria-checked="false">Review plan</button>
+      </div>
+      <div class="to" id="to"></div>
+      <div class="input-row">
+        <textarea id="msg" rows="2" placeholder="Message the council…" aria-label="Message"></textarea>
+        <button class="btn primary send" id="send" type="submit">Send</button>
+      </div>
+      <p class="hint" id="hint"></p>
+    </form>
+  </main>
+
+  <aside class="side" id="side">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="council" aria-selected="true">Council</button>
+      <button type="button" role="tab" data-tab="plan" aria-selected="false">Plan</button>
+      <button type="button" role="tab" data-tab="brief" aria-selected="false">Brief</button>
+    </div>
+    <div class="pane" id="pane-council"></div>
+    <div class="pane md" id="pane-plan" hidden></div>
+    <div class="pane md" id="pane-brief" hidden></div>
+  </aside>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+
+<dialog id="new-dialog">
+  <form method="dialog" id="new-form">
+    <h2>New conversation</h2>
+    <label for="f-title">Title</label>
+    <input id="f-title" name="title" required value="Method 1: top-level research approach">
+    <label for="f-brief">Research brief <span class="soft">Markdown; every model reads it with every message</span></label>
+    <textarea id="f-brief" name="brief" rows="9" required></textarea>
+    <div class="two">
+      <div>
+        <span class="lbl">Panel</span>
+        <div class="picks" id="picks"></div>
+        <div class="add">
+          <input id="f-add" list="model-list" placeholder="Add any OpenRouter model id">
+          <datalist id="model-list"></datalist>
+          <button class="btn" id="add-btn" type="button">Add</button>
+        </div>
+      </div>
+      <div>
+        <label for="f-mod">Moderator</label>
+        <select id="f-mod" name="moderator"></select>
+        <label for="f-budget">Budget in USD</label>
+        <input id="f-budget" name="budget" type="number" min="0.5" step="0.5" value="25">
+        <details>
+          <summary>Advanced</summary>
+          <label for="f-effort">Reasoning effort for rounds</label>
+          <select id="f-effort" name="effort"><option>low</option><option>medium</option><option selected>high</option><option>xhigh</option></select>
+          <label for="f-ceffort">Reasoning effort for chat</label>
+          <select id="f-ceffort" name="chat_effort"><option>low</option><option selected>medium</option><option>high</option></select>
+          <label for="f-max">Max output tokens per answer</label>
+          <input id="f-max" name="max_tokens" type="number" min="1000" step="1000" value="64000">
+          <label class="check"><input type="checkbox" id="f-seed" name="seed" checked> Start from saved answers</label>
+          <input id="f-seeddir" name="seed_dir" aria-label="Folder with saved answers">
+        </details>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="ok">Create</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="reader" class="reader">
+  <div class="reader-bar">
+    <div id="reader-title"></div>
+    <button class="btn ghost" id="reader-close" type="button">Close</button>
+  </div>
+  <div class="reader-body" id="reader-body"></div>
+</dialog>
+
+<dialog id="confirm">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="actions">
+      <button class="btn ghost" value="cancel">Cancel</button>
+      <button class="btn primary" value="ok" id="confirm-ok">Continue</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
